@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: pingo
+      POSTGRES_USER: pingo
+      POSTGRES_PASSWORD: pingo_dev
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pingo_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pingo -d pingo"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - backend/.env
+    environment:
+      HOST: "0.0.0.0" 
+      PORT: "8080"
+      DATABASE_URL: postgres://pingo:pingo_dev@postgres:5432/pingo?sslmode=disable
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # restart: unless-stopped
+
+volumes:
+  pingo_pg_data:
