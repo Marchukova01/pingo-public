@@ -42,3 +42,21 @@ npm run build
 ```
 
 В репозитории лежат только шаблоны `.env.example`. Для работы с Neon, Telegram и сервером каждому разработчику нужны собственные локальные настройки; действующие пароли и токены не публикуются.
+
+## Как публиковать изменения
+
+Работайте в отдельной ветке от свежего `main`, затем создавайте Pull Request в `Marchukova01/pingo-public`:
+
+```powershell
+git switch main
+git pull --ff-only
+git switch -c feature/short-description
+# Измените нужные файлы.
+git add -A
+git diff --cached --check
+git diff --cached --name-only
+git commit -m "feat: describe the change"
+git push -u origin feature/short-description
+```
+
+После проверки и слияния PR новый код окажется в публичном `main`. Перед каждым коммитом проверяйте список файлов; `backend/.env`, ключи и токены должны оставаться только локально. Этот репозиторий имеет отдельную историю: **не отправляйте сюда ветки из прежнего приватного `pingo`**, где были старые секреты. Если изменения сначала сделаны там, переносите только проверенные файлы.
