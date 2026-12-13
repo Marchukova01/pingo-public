@@ -48,6 +48,18 @@ func writeUsecaseError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusUnauthorized, "INVALID_CREDENTIALS", "Invalid user name or password")
 	case errors.Is(err, usecase.ErrPasswordAlreadySet):
 		writeError(w, http.StatusConflict, "PASSWORD_ALREADY_SET", "Password is already configured")
+	case errors.Is(err, usecase.ErrEmailUnavailable):
+		writeError(w, http.StatusServiceUnavailable, "EMAIL_UNAVAILABLE", "Email delivery is not configured")
+	case errors.Is(err, usecase.ErrEmailDelivery):
+		writeError(w, http.StatusServiceUnavailable, "EMAIL_DELIVERY_FAILED", "Verification email could not be sent")
+	case errors.Is(err, usecase.ErrEmailAlreadyVerified):
+		writeError(w, http.StatusConflict, "EMAIL_ALREADY_VERIFIED", "This email is already verified")
+	case errors.Is(err, usecase.ErrEmailRateLimited):
+		writeError(w, http.StatusTooManyRequests, "EMAIL_RATE_LIMITED", "Wait a minute before requesting another code")
+	case errors.Is(err, usecase.ErrInvalidEmailCode):
+		writeError(w, http.StatusBadRequest, "INVALID_EMAIL_CODE", "Invalid or expired verification code")
+	case errors.Is(err, usecase.ErrInvalidResetCode):
+		writeError(w, http.StatusBadRequest, "INVALID_RESET_CODE", "Invalid or expired reset code")
 	default:
 		writeStorageError(w)
 	}

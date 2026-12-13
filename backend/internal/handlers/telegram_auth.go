@@ -102,19 +102,28 @@ func (a *telegramAuth) userIDFromRequest(r *http.Request) (string, bool) {
 		return "", false
 	}
 	fields := strings.Split(string(payload), "|")
-	if len(fields) != 2 || !strings.HasPrefix(fields[0], "user_") {
+	if (len(fields) != 2 && len(fields) != 3) || !strings.HasPrefix(fields[0], "user_") {
 		return "", false
 	}
 	expires, err := strconv.ParseInt(fields[1], 10, 64)
 	if err != nil || time.Now().Unix() >= expires {
 		return "", false
 	}
-	return fields[0], true
+	issuedAt := time.Time{}
+	if len(fields) == 3 {
+		nanoseconds, err := strconv.ParseInt(fields[2], 10, 64)
+		if err != nil || nanoseconds <= 0 {
+			return "", false
+		}
+		issuedAt = time.Unix(0, nanoseconds)
+	}
+	valid, err := a.service.SessionValid(r.Context(), fields[0], issuedAt)
+	return fields[0], err == nil && valid
 }
 
 func (a *telegramAuth) setSession(w http.ResponseWriter, userID string) {
 	expires := time.Now().Add(sessionLifetime)
-	payload := base64.RawURLEncoding.EncodeToString([]byte(userID + "|" + strconv.FormatInt(expires.Unix(), 10)))
+	payload := base64.RawURLEncoding.EncodeToString([]byte(userID + "|" + strconv.FormatInt(expires.Unix(), 10) + "|" + strconv.FormatInt(time.Now().UnixNano(), 10)))
 	mac := hmac.New(sha256.New, []byte(a.config.SessionSecret))
 	_, _ = mac.Write([]byte(payload))
 	token := payload + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
@@ -390,6 +399,10 @@ func (a *telegramAuth) fetchJWKS(ctx context.Context) (jwksDocument, error) {
 func (a *telegramAuth) me(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		methodNotAllowed(w, "GET")
+		return
+	}
+	if err := a.service.TouchLastSeen(r.Context(), currentUserID(r.Context()), time.Now().UTC()); err != nil {
+		writeStorageError(w)
 		return
 	}
 	user, err := a.service.GetUser(r.Context(), currentUserID(r.Context()))

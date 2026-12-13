@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { formatMoney, formatDate, formatPeriod, formatSubEndDate } from '../utils/format';
+import { formatMoney, formatDate, formatPeriod } from '../utils/format';
 
 export default function SubscriptionCard({ subscription: s, onDelete, deleting }) {
   const pm = s.subPaymentMethod || {};
@@ -27,10 +27,18 @@ export default function SubscriptionCard({ subscription: s, onDelete, deleting }
 
       <dl className="card-meta">
         <div>
-          <dt>Период</dt>
+          <dt>Первый период</dt>
           <dd>{formatDate(s.subStartDate)} - {formatDate(s.subEndDate)}</dd>
-          {/* <dd>{formatDate(s.subStartDate)} — {formatSubEndDate(s)}</dd> */}
         </div>
+
+        {s.subAutopayment && s.nextPaymentDate && (
+          <div>
+            <dt>Ожидаемый автоплатёж</dt>
+            <dd>{formatDate(s.nextPaymentDate)}</dd>
+          </div>
+        )}
+
+        {!s.subAutopayment && s.manualActiveUntil && <div><dt>Продлена до</dt><dd>{formatDate(s.manualActiveUntil)}</dd></div>}
 
         {(pm.bankName || pm.cardNumber) && (
           <div>

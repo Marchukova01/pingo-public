@@ -90,6 +90,7 @@ func prepareSubscription(input models.CreateSubscriptionRequest) (models.Subscri
 	return models.Subscription{
 		UserId:           input.UserId,
 		SubName:          input.SubName,
+		SubCategory:      "Другое",
 		SubDescription:   input.SubDescription,
 		SubCost:          input.SubCost,
 		SubCurrency:      input.SubCurrency,
@@ -107,11 +108,19 @@ func prepareSubscription(input models.CreateSubscriptionRequest) (models.Subscri
 }
 
 func (s *Service) ListSubscriptions(ctx context.Context) ([]models.Subscription, error) {
-	return s.store.ListSubs(ctx)
+	subscriptions, err := s.store.ListSubs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return withNextPaymentDates(subscriptions, time.Now().UTC()), nil
 }
 
 func (s *Service) ListSubscriptionsByUser(ctx context.Context, userID string) ([]models.Subscription, error) {
-	return s.store.ListSubsByUser(ctx, userID)
+	subscriptions, err := s.store.ListSubsByUser(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return withNextPaymentDates(subscriptions, time.Now().UTC()), nil
 }
 
 func (s *Service) GetSubscription(ctx context.Context, id string) (models.Subscription, error) {
@@ -122,7 +131,7 @@ func (s *Service) GetSubscription(ctx context.Context, id string) (models.Subscr
 	if !ok {
 		return models.Subscription{}, ErrSubscriptionNotFound
 	}
-	return subscription, nil
+	return withNextPaymentDate(subscription, time.Now().UTC()), nil
 }
 
 func (s *Service) CreateSubscription(ctx context.Context, input models.CreateSubscriptionRequest) (models.Subscription, error) {
@@ -130,7 +139,31 @@ func (s *Service) CreateSubscription(ctx context.Context, input models.CreateSub
 	if message != "" {
 		return models.Subscription{}, ValidationError{Message: message}
 	}
-	return s.store.CreateSub(ctx, subscription)
+	category, err := s.resolveCategory(ctx, subscription.SubName, input.SubCategory)
+	if err != nil {
+		return models.Subscription{}, err
+	}
+	subscription.SubCategory = category
+	created, err := s.store.CreateSub(ctx, subscription)
+	if err != nil {
+		return models.Subscription{}, err
+	}
+	return withNextPaymentDate(created, time.Now().UTC()), nil
+}
+
+func (s *Service) resolveCategory(ctx context.Context, name string, manual *string) (string, error) {
+	if manual != nil {
+		if !models.ValidSubscriptionCategory(*manual) {
+			return "", ValidationError{Message: "Unknown subscription category"}
+		}
+		return *manual, nil
+	}
+	if s.classifier != nil {
+		if category, err := s.classifier.Classify(ctx, name); err == nil && models.ValidSubscriptionCategory(category) {
+			return category, nil
+		}
+	}
+	return categoryFor(name), nil
 }
 
 func (s *Service) DeleteSubscription(ctx context.Context, id string) error {

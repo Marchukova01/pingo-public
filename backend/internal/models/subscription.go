@@ -25,28 +25,32 @@ type RemainderInput struct {
 // Subscription is the JSON representation returned to the client.
 // SubCost is an integer number of kopecks for RUB.
 type Subscription struct {
-	ID               string         `json:"id,omitempty"`
-	UserId           string         `json:"userId" validate:"required"`
-	SubName          string         `json:"subName"`
-	SubDescription   *string        `json:"subDescription"`
-	SubCost          int64          `json:"subCost"`
-	SubCurrency      string         `json:"subCurrency"`
-	SubPeriod        Period         `json:"subPeriod"`
-	SubIsTrial       bool           `json:"subIsTrial"`
-	SubStartDate     string         `json:"subStartDate"`
-	SubEndDate       string         `json:"subEndDate"`
-	SubAutopayment   bool           `json:"subAutopayment"`
-	SubPaymentMethod *PaymentMethod `json:"subPaymentMethod"`
-	SubProductURL    *string        `json:"subProductUrl"`
-	SubRemainder     Remainder      `json:"subRemainder"`
-	CreateDate       string         `json:"createDate"`
-	UpdateDate       string         `json:"updateDate"`
+	ID                string         `json:"id,omitempty"`
+	UserId            string         `json:"userId" validate:"required"`
+	SubName           string         `json:"subName"`
+	SubCategory       string         `json:"subCategory"`
+	SubDescription    *string        `json:"subDescription"`
+	SubCost           int64          `json:"subCost"`
+	SubCurrency       string         `json:"subCurrency"`
+	SubPeriod         Period         `json:"subPeriod"`
+	SubIsTrial        bool           `json:"subIsTrial"`
+	SubStartDate      string         `json:"subStartDate"`
+	SubEndDate        string         `json:"subEndDate"`
+	ManualActiveUntil *string        `json:"manualActiveUntil"` // Last user-confirmed active date for manual renewals.
+	NextPaymentDate   *string        `json:"nextPaymentDate"`   // Calculated for autopayment; never stored.
+	SubAutopayment    bool           `json:"subAutopayment"`
+	SubPaymentMethod  *PaymentMethod `json:"subPaymentMethod"`
+	SubProductURL     *string        `json:"subProductUrl"`
+	SubRemainder      Remainder      `json:"subRemainder"`
+	CreateDate        string         `json:"createDate"`
+	UpdateDate        string         `json:"updateDate"`
 }
 
 // CreateSubscriptionRequest contains only fields accepted by POST /subscriptions.
 type CreateSubscriptionRequest struct {
 	UserId           string          `json:"userId" validate:"required"`
 	SubName          string          `json:"subName" validate:"required,max=20"`
+	SubCategory      *string         `json:"subCategory"`
 	SubDescription   *string         `json:"subDescription" validate:"omitnil,min=1,max=100,trimmed"`
 	SubCost          int64           `json:"subCost" validate:"gt=0"`
 	SubCurrency      string          `json:"subCurrency" validate:"eq=RUB"`
@@ -63,6 +67,7 @@ type CreateSubscriptionRequest struct {
 // PatchSubscriptionRequest contains fields accepted by PATCH /subscriptions/{id}.
 type PatchSubscriptionRequest struct {
 	SubName          PatchField[string]             `json:"subName"`
+	SubCategory      PatchField[string]             `json:"subCategory"`
 	SubDescription   PatchField[string]             `json:"subDescription"`
 	SubCost          PatchField[int64]              `json:"subCost"`
 	SubCurrency      PatchField[string]             `json:"subCurrency"`

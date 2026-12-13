@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 type Notifications struct {
 	EnableAny     bool `json:"notifsEnableAny"`
 	EnableDefault bool `json:"notifsEnableDefault"`
@@ -19,11 +21,14 @@ type User struct {
 	ID                string        `json:"id,omitempty"`
 	UserName          string        `json:"userName"`
 	PasswordEnabled   bool          `json:"passwordEnabled"`
+	NotificationEmail *string       `json:"notificationEmail"`
+	EmailVerified     bool          `json:"notificationEmailVerified"`
 	UserCurrency      string        `json:"userCurrency"`
 	UserSalary        *int64        `json:"userSalary"`
 	UserNotifications Notifications `json:"userNotifications"`
 	CreateDate        string        `json:"createDate"`
 	UpdateDate        string        `json:"updateDate"`
+	LastSeenAt        *time.Time    `json:"lastSeenAt"`
 }
 
 // CreateUserRequest contains only fields accepted by POST /users.

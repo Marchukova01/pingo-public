@@ -20,6 +20,14 @@ type Config struct {
 	TelegramRelayURL    string
 	TelegramRelaySecret string
 	SessionSecret       string
+	SMTPHost            string
+	SMTPPort            string
+	SMTPUsername        string
+	SMTPPassword        string
+	SMTPFrom            string
+	SMTPLocalIP         string
+	CloudflareAccountID string
+	CloudflareAPIToken  string
 }
 
 // Load reads the optional .env file, then uses the resulting environment.
@@ -38,6 +46,14 @@ func Load() (Config, error) {
 		TelegramRelayURL:    os.Getenv("TELEGRAM_RELAY_URL"),
 		TelegramRelaySecret: os.Getenv("TELEGRAM_RELAY_SECRET"),
 		SessionSecret:       os.Getenv("SESSION_SECRET"),
+		SMTPHost:            os.Getenv("SMTP_HOST"),
+		SMTPPort:            os.Getenv("SMTP_PORT"),
+		SMTPUsername:        os.Getenv("SMTP_USERNAME"),
+		SMTPPassword:        os.Getenv("SMTP_PASSWORD"),
+		SMTPFrom:            os.Getenv("SMTP_FROM"),
+		SMTPLocalIP:         os.Getenv("SMTP_LOCAL_IP"),
+		CloudflareAccountID: os.Getenv("CLOUDFLARE_ACCOUNT_ID"),
+		CloudflareAPIToken:  os.Getenv("CLOUDFLARE_API_TOKEN"),
 	}
 	if cfg.Host == "" {
 		cfg.Host = "127.0.0.1"
@@ -69,6 +85,10 @@ func Load() (Config, error) {
 		return Config{}, errors.New("TELEGRAM_REDIRECT_URL must be an absolute HTTPS URL")
 	}
 	return cfg, nil
+}
+
+func (c Config) SMTPConfigured() bool {
+	return c.SMTPHost != "" || c.SMTPPort != "" || c.SMTPUsername != "" || c.SMTPPassword != "" || c.SMTPFrom != ""
 }
 
 func (c Config) Address() string {

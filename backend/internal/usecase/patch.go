@@ -88,7 +88,7 @@ func (s *Service) PatchUser(ctx context.Context, id string, patch models.PatchUs
 }
 
 func (s *Service) PatchSubscription(ctx context.Context, id string, patch models.PatchSubscriptionRequest) (models.Subscription, error) {
-	if !patch.SubName.Present && !patch.SubDescription.Present && !patch.SubCost.Present &&
+	if !patch.SubName.Present && !patch.SubCategory.Present && !patch.SubDescription.Present && !patch.SubCost.Present &&
 		!patch.SubCurrency.Present && !patch.SubPeriod.Present && !patch.SubIsTrial.Present &&
 		!patch.SubStartDate.Present && !patch.SubEndDate.Present && !patch.SubAutopayment.Present &&
 		!patch.SubPaymentMethod.Present && !patch.SubProductURL.Present && !patch.SubRemainder.Present {
@@ -109,6 +109,9 @@ func (s *Service) PatchSubscription(ctx context.Context, id string, patch models
 	current, err := s.GetSubscription(ctx, id)
 	if err != nil {
 		return models.Subscription{}, err
+	}
+	if current.ManualActiveUntil != nil && (patch.SubStartDate.Present || patch.SubEndDate.Present || patch.SubPeriod.Present || patch.SubIsTrial.Present || patch.SubAutopayment.Present) {
+		return models.Subscription{}, ValidationError{Message: "Schedule cannot be changed after a manual extension"}
 	}
 	period := current.SubPeriod
 	trial := current.SubIsTrial
@@ -198,6 +201,14 @@ func (s *Service) PatchSubscription(ctx context.Context, id string, patch models
 	if message != "" {
 		return models.Subscription{}, ValidationError{Message: message}
 	}
+	updated.SubCategory = current.SubCategory
+	if patch.SubCategory.Present || (patch.SubName.Present && updated.SubName != current.SubName) {
+		category, err := s.resolveCategory(ctx, updated.SubName, patch.SubCategory.Value)
+		if err != nil {
+			return models.Subscription{}, err
+		}
+		updated.SubCategory = category
+	}
 	updated.ID = current.ID
 	updated.CreateDate = current.CreateDate
 	updated.UpdateDate = time.Now().UTC().Format(dateLayout)
@@ -208,5 +219,5 @@ func (s *Service) PatchSubscription(ctx context.Context, id string, patch models
 	if !found {
 		return models.Subscription{}, ErrSubscriptionNotFound
 	}
-	return updated, nil
+	return withNextPaymentDate(updated, time.Now().UTC()), nil
 }

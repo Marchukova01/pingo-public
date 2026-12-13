@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SUBSCRIPTION_CATEGORIES } from '../utils/categories';
 import {
     UNITS_OPTIONS, CURRENCY_OPTIONS, CURRENCY, todayStr, toMinorUnits,
 } from '../utils/format';
@@ -20,6 +21,7 @@ import {
 
 const makeEmpty = (defaultRemainder) => ({
   subName: '',
+  subCategory: '',
   subDescription: '',
   subCost: '',
   subCurrency: CURRENCY,
@@ -82,6 +84,7 @@ export default function SubscriptionForm({ userId, onSubmit, onCancel, submittin
     const payload = {
       userId,
       subName: form.subName.trim(),
+      subCategory: form.subCategory || null,
       subDescription: trimOrNull(form.subDescription),
       subCost: toMinorUnits(form.subCost) ?? 0,
       subCurrency: form.subCurrency,
@@ -91,7 +94,7 @@ export default function SubscriptionForm({ userId, onSubmit, onCancel, submittin
       },
       subIsTrial: form.subIsTrial,
       subStartDate: form.subStartDate,
-      subEndDate: form.subAutopayment ? null : (form.subEndDate || null),
+      subEndDate: form.subEndDate || null,
       subAutopayment: form.subAutopayment,
       subPaymentMethod,
       subProductUrl: trimOrNull(form.subProductUrl),
@@ -131,6 +134,14 @@ export default function SubscriptionForm({ userId, onSubmit, onCancel, submittin
           value={form.subDescription}
           onChange={(e) => setPath('subDescription', inputValue(e))}
         />
+      </label>
+
+      <label>
+        Категория
+        <select value={form.subCategory} onChange={(e) => setPath('subCategory', inputValue(e))}>
+          <option value="">Определить автоматически</option>
+          {SUBSCRIPTION_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+        </select>
       </label>
 
       <div className="form-row">
@@ -201,7 +212,7 @@ export default function SubscriptionForm({ userId, onSubmit, onCancel, submittin
           />
         </label>
         <label>
-          Дата окончания <span className="muted small">(опционально)</span>
+          Конец первого периода <span className="muted small">(опционально)</span>
           <input
             type="date"
             value={form.subEndDate}
@@ -211,7 +222,7 @@ export default function SubscriptionForm({ userId, onSubmit, onCancel, submittin
         </label>
       </div>
       <p className="muted small hint">
-        В случае бессрочной подписки или автоплатежа - спецдата.
+        Если не указать дату, она рассчитывается по началу и периодичности. Следующий платёж показывается только при автоплатеже.
       </p>
 
       <label className="checkbox-label">

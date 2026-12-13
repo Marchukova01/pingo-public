@@ -24,6 +24,8 @@ func (api *API) routes() http.Handler {
 	if api.auth != nil {
 		mux.HandleFunc("/api/auth/password/register", api.auth.registerPassword)
 		mux.HandleFunc("/api/auth/password/login", api.auth.loginPassword)
+		mux.HandleFunc("/api/auth/password/recovery", api.auth.requestPasswordRecovery)
+		mux.HandleFunc("/api/auth/password/reset", api.auth.resetPassword)
 		mux.Handle("/api/auth/password/setup", api.auth.require(http.HandlerFunc(api.auth.setupPassword)))
 		mux.HandleFunc("/api/auth/telegram/login", api.auth.start)
 		mux.HandleFunc("/api/auth/telegram/callback", api.auth.callback)
@@ -37,7 +39,11 @@ func (api *API) routes() http.Handler {
 		return handler
 	}
 	mux.Handle("/api/subscriptions", protect(http.HandlerFunc(api.subscriptions)))
+	mux.Handle("/api/analytics", protect(http.HandlerFunc(api.analytics)))
+	mux.Handle("/api/analytics/exclusions/", protect(http.HandlerFunc(api.paymentExclusion)))
 	mux.Handle("/api/users", protect(http.HandlerFunc(api.users)))
+	mux.Handle("/api/notification-email", protect(http.HandlerFunc(api.notificationEmail)))
+	mux.Handle("/api/notification-email/verify", protect(http.HandlerFunc(api.verifyNotificationEmail)))
 
 	mux.Handle("/api/subscriptions/", protect(http.StripPrefix("/api/subscriptions", http.HandlerFunc(api.subscriptionByID))))
 	mux.Handle("/api/users/", protect(http.StripPrefix("/api/users", http.HandlerFunc(api.userByID))))

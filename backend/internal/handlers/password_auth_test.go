@@ -46,6 +46,12 @@ func TestPasswordRegistrationLoginAndSession(t *testing.T) {
 	if me.Code != http.StatusOK || !strings.Contains(me.Body.String(), `"userName":"Alice"`) {
 		t.Fatalf("registered session = %d %s", me.Code, me.Body.String())
 	}
+	var meFields struct {
+		LastSeenAt *string `json:"lastSeenAt"`
+	}
+	if err := json.Unmarshal(me.Body.Bytes(), &meFields); err != nil || meFields.LastSeenAt == nil || *meFields.LastSeenAt == "" {
+		t.Fatalf("session did not record a visit: %d %s, %v", me.Code, me.Body.String(), err)
+	}
 	duplicate := request("/api/auth/password/register", `{"userName":"alice","password":"another-long-password","userCurrency":"RUB"}`, nil)
 	if duplicate.Code != http.StatusConflict {
 		t.Fatalf("duplicate name status = %d %s", duplicate.Code, duplicate.Body.String())

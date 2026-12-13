@@ -35,6 +35,10 @@ func (api *API) subscriptions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (api *API) subscriptionByID(w http.ResponseWriter, r *http.Request) {
+	if strings.HasSuffix(r.URL.Path, "/extend") {
+		api.extendManualSubscription(w, r)
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodDelete && r.Method != http.MethodPatch {
 		methodNotAllowed(w, "GET, PATCH, DELETE")
 		return

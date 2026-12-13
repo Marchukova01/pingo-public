@@ -8,6 +8,12 @@ var (
 	ErrUsernameTaken        = errors.New("user name already taken")
 	ErrInvalidCredentials   = errors.New("invalid credentials")
 	ErrPasswordAlreadySet   = errors.New("password already configured")
+	ErrEmailUnavailable     = errors.New("email verification is not configured")
+	ErrEmailAlreadyVerified = errors.New("email already verified")
+	ErrEmailRateLimited     = errors.New("email verification request is too frequent")
+	ErrEmailDelivery        = errors.New("verification email could not be sent")
+	ErrInvalidEmailCode     = errors.New("invalid or expired verification code")
+	ErrInvalidResetCode     = errors.New("invalid or expired password reset code")
 )
 
 // ValidationError reports an invalid application input without an HTTP dependency.

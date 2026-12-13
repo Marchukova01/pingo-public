@@ -53,6 +53,7 @@ export default function LoginPage() {
             {submitting ? 'Вход…' : 'Войти по имени и паролю'}
           </button>
         </form>
+        <p className="small"><Link to="/recover-password">Забыли пароль?</Link></p>
         <p className="small">Нет аккаунта? <Link to="/register">Зарегистрироваться</Link></p>
         <div className="login-divider">или</div>
         <button className="btn login-button" type="button" onClick={beginTelegramLogin}>

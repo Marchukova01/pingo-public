@@ -104,7 +104,8 @@ func numericID(id, prefix string) (int64, bool) {
 
 const userColumns = "id, user_name, user_currency, user_salary, " +
 	"notifs_enable_any, notifs_enable_default, notifs_days_in_advance, " +
-	"to_char(create_date, 'YYYY-MM-DD'), to_char(update_date, 'YYYY-MM-DD'), password_hash IS NOT NULL"
+	"to_char(create_date, 'YYYY-MM-DD'), to_char(update_date, 'YYYY-MM-DD'), password_hash IS NOT NULL, " +
+	"notification_email, notification_email_verified_at IS NOT NULL, last_seen_at"
 
 func (p *Postgres) CreateUser(ctx context.Context, user models.User) (models.User, error) {
 	var id int64
@@ -213,13 +214,18 @@ func (p *Postgres) UpdateUser(ctx context.Context, user models.User) (models.Use
 func scanUser(row interface{ Scan(...any) error }) (models.User, error) {
 	var id int64
 	var user models.User
+	var notificationEmail pgtype.Text
 	err := row.Scan(&id, &user.UserName, &user.UserCurrency, &user.UserSalary,
 		&user.UserNotifications.EnableAny, &user.UserNotifications.EnableDefault,
-		&user.UserNotifications.DaysInAdvance, &user.CreateDate, &user.UpdateDate, &user.PasswordEnabled)
+		&user.UserNotifications.DaysInAdvance, &user.CreateDate, &user.UpdateDate, &user.PasswordEnabled,
+		&notificationEmail, &user.EmailVerified, &user.LastSeenAt)
 	if err != nil {
 		return models.User{}, err
 	}
 	user.ID = fmt.Sprintf("user_%d", id)
+	if notificationEmail.Valid {
+		user.NotificationEmail = &notificationEmail.String
+	}
 	return user, nil
 }
 
@@ -247,10 +253,10 @@ func (p *Postgres) DeleteUser(ctx context.Context, id string) (bool, error) {
 	return tag.RowsAffected() > 0, nil
 }
 
-const subColumns = "id, user_id, sub_name, sub_description, sub_cost, sub_currency, " +
+const subColumns = "id, user_id, sub_name, sub_category, sub_description, sub_cost, sub_currency, " +
 	"period_count, period_units, is_trial, to_char(start_date, 'YYYY-MM-DD'), to_char(end_date, 'YYYY-MM-DD'), " +
 	"autopayment, payment_bank_name, payment_card_number, product_url, " +
-	"remainder_on, remainder_days_in_advance, to_char(create_date, 'YYYY-MM-DD'), to_char(update_date, 'YYYY-MM-DD')"
+	"remainder_on, remainder_days_in_advance, to_char(create_date, 'YYYY-MM-DD'), to_char(update_date, 'YYYY-MM-DD'), to_char(manual_active_until, 'YYYY-MM-DD')"
 
 func (p *Postgres) CreateSub(ctx context.Context, sub models.Subscription) (models.Subscription, error) {
 	var userId int64
@@ -266,12 +272,12 @@ func (p *Postgres) CreateSub(ctx context.Context, sub models.Subscription) (mode
 	}
 	var id int64
 	err := p.pool.QueryRow(ctx, "INSERT INTO subscriptions ("+
-		"user_id, sub_name, sub_description, sub_cost, sub_currency, period_count, period_units, "+
+		"user_id, sub_name, sub_category, sub_description, sub_cost, sub_currency, period_count, period_units, "+
 		"is_trial, start_date, end_date, autopayment, payment_bank_name, "+
 		"payment_card_number, product_url, remainder_on, remainder_days_in_advance, "+
 		"create_date, update_date) VALUES ("+
-		"$1, $2, $3, $4, $5, $6, $7, $8, $9::date, $10::date, $11, $12, $13, $14, $15, $16, $17::date, $18::date) RETURNING id",
-		userId, sub.SubName, sub.SubDescription, sub.SubCost, sub.SubCurrency,
+		"$1, $2, $3, $4, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17, $18::date, $19::date) RETURNING id",
+		userId, sub.SubName, sub.SubCategory, sub.SubDescription, sub.SubCost, sub.SubCurrency,
 		sub.SubPeriod.Count, sub.SubPeriod.Units, sub.SubIsTrial,
 		sub.SubStartDate, sub.SubEndDate, sub.SubAutopayment,
 		bankName, cardNumber, sub.SubProductURL,
@@ -295,13 +301,13 @@ func (p *Postgres) UpdateSub(ctx context.Context, sub models.Subscription) (mode
 		cardNumber = &sub.SubPaymentMethod.CardNumber
 	}
 	updated, err := scanSub(p.pool.QueryRow(ctx, "UPDATE subscriptions SET "+
-		"sub_name = $1, sub_description = $2, sub_cost = $3, sub_currency = $4, "+
-		"period_count = $5, period_units = $6, is_trial = $7, "+
-		"start_date = $8::date, end_date = $9::date, autopayment = $10, "+
-		"payment_bank_name = $11, payment_card_number = $12, product_url = $13, "+
-		"remainder_on = $14, remainder_days_in_advance = $15, update_date = $16::date "+
-		"WHERE id = $17 RETURNING "+subColumns,
-		sub.SubName, sub.SubDescription, sub.SubCost, sub.SubCurrency,
+		"sub_name = $1, sub_category = $2, sub_description = $3, sub_cost = $4, sub_currency = $5, "+
+		"period_count = $6, period_units = $7, is_trial = $8, "+
+		"start_date = $9::date, end_date = $10::date, autopayment = $11, "+
+		"payment_bank_name = $12, payment_card_number = $13, product_url = $14, "+
+		"remainder_on = $15, remainder_days_in_advance = $16, update_date = $17::date "+
+		"WHERE id = $18 RETURNING "+subColumns,
+		sub.SubName, sub.SubCategory, sub.SubDescription, sub.SubCost, sub.SubCurrency,
 		sub.SubPeriod.Count, sub.SubPeriod.Units, sub.SubIsTrial,
 		sub.SubStartDate, sub.SubEndDate, sub.SubAutopayment,
 		bankName, cardNumber, sub.SubProductURL,
@@ -317,12 +323,12 @@ func scanSub(row interface{ Scan(...any) error }) (models.Subscription, error) {
 	var id int64
 	var userId int64
 	var sub models.Subscription
-	var description, bankName, cardNumber, productURL pgtype.Text
-	err := row.Scan(&id, &userId, &sub.SubName, &description, &sub.SubCost, &sub.SubCurrency,
+	var description, bankName, cardNumber, productURL, manualActiveUntil pgtype.Text
+	err := row.Scan(&id, &userId, &sub.SubName, &sub.SubCategory, &description, &sub.SubCost, &sub.SubCurrency,
 		&sub.SubPeriod.Count, &sub.SubPeriod.Units, &sub.SubIsTrial,
 		&sub.SubStartDate, &sub.SubEndDate, &sub.SubAutopayment,
 		&bankName, &cardNumber, &productURL, &sub.SubRemainder.On,
-		&sub.SubRemainder.DaysInAdvance, &sub.CreateDate, &sub.UpdateDate)
+		&sub.SubRemainder.DaysInAdvance, &sub.CreateDate, &sub.UpdateDate, &manualActiveUntil)
 	if err != nil {
 		return models.Subscription{}, err
 	}
@@ -338,6 +344,9 @@ func scanSub(row interface{ Scan(...any) error }) (models.Subscription, error) {
 	}
 	if productURL.Valid {
 		sub.SubProductURL = &productURL.String
+	}
+	if manualActiveUntil.Valid {
+		sub.ManualActiveUntil = &manualActiveUntil.String
 	}
 	return sub, nil
 }
@@ -364,6 +373,21 @@ func (p *Postgres) DeleteSub(ctx context.Context, id string) (bool, error) {
 		return false, err
 	}
 	return tag.RowsAffected() > 0, nil
+}
+
+func (p *Postgres) ExtendManualSub(ctx context.Context, userID, subscriptionID, activeUntil string) (models.Subscription, bool, error) {
+	userNumber, userOK := numericID(userID, "user_")
+	subNumber, subOK := numericID(subscriptionID, "sub_")
+	if !userOK || !subOK {
+		return models.Subscription{}, false, nil
+	}
+	sub, err := scanSub(p.pool.QueryRow(ctx, "UPDATE subscriptions SET manual_active_until = $3::date, update_date = CURRENT_DATE "+
+		"WHERE id = $1 AND user_id = $2 AND autopayment = false AND $3::date > COALESCE(manual_active_until, end_date) RETURNING "+subColumns,
+		subNumber, userNumber, activeUntil))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return models.Subscription{}, false, nil
+	}
+	return sub, err == nil, err
 }
 
 func (p *Postgres) ListSubs(ctx context.Context) ([]models.Subscription, error) {

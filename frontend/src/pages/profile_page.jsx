@@ -5,6 +5,7 @@ import { extractError } from '../api/client';
 import { useCurrentUser } from '../context/current_user_context';
 import { formatMoney, formatDate } from '../utils/format';
 import PasswordSetup from '../components/password_setup.jsx';
+import NotificationEmailSetup from '../components/notification_email_setup.jsx';
 
 export default function ProfilePage() {
   const { user, logout } = useCurrentUser();
@@ -77,6 +78,8 @@ export default function ProfilePage() {
       </div>
 
       {!user.passwordEnabled && <PasswordSetup />}
+
+      <NotificationEmailSetup />
 
       <div className="panel panel-danger">
         <button

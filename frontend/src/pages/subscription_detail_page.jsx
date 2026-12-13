@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import * as subsApi from '../api/subscriptions';
 import { extractError } from '../api/client';
 import { useCurrentUser } from '../context/current_user_context';
-import { formatMoney, formatDate, formatPeriod, formatSubEndDate } from '../utils/format';
+import { formatMoney, formatDate, formatPeriod } from '../utils/format';
+import { SUBSCRIPTION_CATEGORIES } from '../utils/categories';
 
 export default function SubscriptionDetailPage() {
   const { id } = useParams();
@@ -14,6 +15,12 @@ export default function SubscriptionDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [showExtension, setShowExtension] = useState(false);
+  const [activeUntil, setActiveUntil] = useState('');
+  const [extending, setExtending] = useState(false);
+  const [extensionError, setExtensionError] = useState('');
+  const [categorySaving, setCategorySaving] = useState(false);
+  const [categoryError, setCategoryError] = useState('');
 
   useEffect(() => {
     if (!user) return;
@@ -47,6 +54,31 @@ export default function SubscriptionDetailPage() {
       alert(extractError(err));
       setDeleting(false);
     }
+  };
+
+  const handleExtend = async (event) => {
+    event.preventDefault();
+    setExtending(true);
+    setExtensionError('');
+    try {
+      const updated = await subsApi.extendManualSubscription(sub.id, activeUntil);
+      setSub(updated);
+      setShowExtension(false);
+      setActiveUntil('');
+    } catch (err) {
+      setExtensionError(extractError(err));
+    } finally { setExtending(false); }
+  };
+
+  const updateCategory = async (category) => {
+    setCategorySaving(true);
+    setCategoryError('');
+    try {
+      const updated = await subsApi.patchSubscription(sub.id, { subCategory: category || null });
+      setSub(updated);
+    } catch (err) {
+      setCategoryError(extractError(err));
+    } finally { setCategorySaving(false); }
   };
 
   if (loading) return <div className="loader">Загрузка…</div>;
@@ -92,6 +124,18 @@ export default function SubscriptionDetailPage() {
       )}
 
       <div className="panel">
+        <h2>Категория для аналитики</h2>
+        <label>
+          Выберите категорию
+          <select value={sub.subCategory || 'Другое'} disabled={categorySaving} onChange={(event) => updateCategory(event.target.value)}>
+            {SUBSCRIPTION_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+        </label>
+        <button className="btn" type="button" disabled={categorySaving} onClick={() => updateCategory(null)}>Определить автоматически</button>
+        {categoryError && <div className="alert alert-error" role="alert">{categoryError}</div>}
+      </div>
+
+      <div className="panel">
         <h2>Стоимость и период</h2>
         <dl className="details">
           <dt>Стоимость</dt>
@@ -103,19 +147,44 @@ export default function SubscriptionDetailPage() {
           <dt>Дата начала подписки</dt>
           <dd>{formatDate(sub.subStartDate, 'long')}</dd>
 
-          <dt>Дата следующего платежа</dt>
+          <dt>Конец первого периода</dt>
           <dd>{formatDate(sub.subEndDate, 'long')}</dd>
+
+          {!sub.subAutopayment && <>
+            <dt>Действует до</dt>
+            <dd>{formatDate(sub.manualActiveUntil || sub.subEndDate, 'long')}</dd>
+          </>}
+
+          {sub.subAutopayment && (
+            <>
+              <dt>Ожидаемый автоплатёж</dt>
+              <dd>{sub.nextPaymentDate ? formatDate(sub.nextPaymentDate, 'long') : '—'}</dd>
+            </>
+          )}
 
           <dt>Автоплатёж</dt>
           <dd>{sub.subAutopayment ? 'включён' : 'выключен'}</dd>
-
-          {/* <dt>Дата окончания подписки</dt>
-          <dd>{formatSubEndDate(sub, mode=0)}</dd> */}
 
           <dt>Пробный период</dt>
           <dd>{sub.subIsTrial ? 'да' : 'нет'}</dd>
         </dl>
       </div>
+
+      {!sub.subAutopayment && <div className="panel">
+        <h2>Ручное продление</h2>
+        <p className="muted">Укажите дату, до которой подписка оплачена и действует. Pingo рассчитает предполагаемые списания с шагом {formatPeriod(sub.subPeriod)} до этой даты. Суммы можно исправить во вкладке «Аналитика».</p>
+        {!showExtension ? <button className="btn btn-primary" type="button" onClick={() => setShowExtension(true)}>Продлил до…</button> :
+          <form className="form" onSubmit={handleExtend}>
+            <label>Действует до (включительно)
+              <input type="date" value={activeUntil} min={new Date(new Date(`${sub.manualActiveUntil || sub.subEndDate}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10)} onChange={(event) => setActiveUntil(event.target.value)} required />
+            </label>
+            {extensionError && <div className="alert alert-error" role="alert">{extensionError}</div>}
+            <div className="form-actions">
+              <button className="btn" type="button" disabled={extending} onClick={() => { setShowExtension(false); setExtensionError(''); }}>Отмена</button>
+              <button className="btn btn-primary" type="submit" disabled={extending}>{extending ? 'Сохранение…' : 'Сохранить продление'}</button>
+            </div>
+          </form>}
+      </div>}
 
       {(pm.bankName || pm.cardNumber) && (
         <div className="panel">
