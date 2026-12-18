@@ -31,7 +31,6 @@ export default function SubscriptionDetailPage() {
       .getSubscription(id)
       .then((data) => {
         if (cancelled) return;
-        // Проверка владельца: чужие подписки не показываем даже по прямому URL
         if (String(data.userId) !== String(user.id)) {
           setError('Подписка не найдена');
           return;
@@ -101,7 +100,7 @@ export default function SubscriptionDetailPage() {
   const rem = sub.subRemainder || {};
 
   return (
-    <section>
+    <section className="subscription-detail-page">
       <div className="page-head">
         <h1>{sub.subName}</h1>
         <div className="toolbar-inline">
@@ -118,13 +117,13 @@ export default function SubscriptionDetailPage() {
 
       {sub.subDescription && (
         <div className="panel">
-          <h2>Описание</h2>
+          <h2 className="panel-title">Описание</h2>
           <p>{sub.subDescription}</p>
         </div>
       )}
 
       <div className="panel">
-        <h2>Категория для аналитики</h2>
+        <h2 className="panel-title">Категория для аналитики</h2>
         <label>
           Выберите категорию
           <select value={sub.subCategory || 'Другое'} disabled={categorySaving} onChange={(event) => updateCategory(event.target.value)}>
@@ -136,7 +135,7 @@ export default function SubscriptionDetailPage() {
       </div>
 
       <div className="panel">
-        <h2>Стоимость и период</h2>
+        <h2 className="panel-title">Стоимость и период</h2>
         <dl className="details">
           <dt>Стоимость</dt>
           <dd>{formatMoney(sub.subCost, sub.subCurrency)}</dd>
@@ -171,7 +170,7 @@ export default function SubscriptionDetailPage() {
       </div>
 
       {!sub.subAutopayment && <div className="panel">
-        <h2>Ручное продление</h2>
+        <h2 className="panel-title">Ручное продление</h2>
         <p className="muted">Укажите дату, до которой подписка оплачена и действует. Pingo рассчитает предполагаемые списания с шагом {formatPeriod(sub.subPeriod)} до этой даты. Суммы можно исправить во вкладке «Аналитика».</p>
         {!showExtension ? <button className="btn btn-primary" type="button" onClick={() => setShowExtension(true)}>Продлил до…</button> :
           <form className="form" onSubmit={handleExtend}>
@@ -188,19 +187,19 @@ export default function SubscriptionDetailPage() {
 
       {(pm.bankName || pm.cardNumber) && (
         <div className="panel">
-          <h2>Способ оплаты</h2>
+          <h2 className="panel-title">Способ оплаты</h2>
           <dl className="details">
             <dt>Банк</dt>
             <dd>{pm.bankName || '—'}</dd>
 
             <dt>Номер карты/счёта</dt>
-            <dd className="mono">{pm.cardNumber || '—'}</dd>
+            <dd className="mono">{`****${pm.cardNumber}` || '—'}</dd>
           </dl>
         </div>
       )}
 
       <div className="panel">
-        <h2>Напоминание</h2>
+        <h2 className="panel-title">Напоминание</h2>
         <dl className="details">
           <dt>Включено</dt>
           <dd>{rem.remainderOn ? 'да' : 'нет'}</dd>
@@ -212,7 +211,7 @@ export default function SubscriptionDetailPage() {
 
       {sub.subProductUrl && (
         <div className="panel">
-          <h2>Ссылка</h2>
+          <h2 className="panel-title">Ссылка</h2>
           <a href={sub.subProductUrl} target="_blank" rel="noreferrer noopener">
             {sub.subProductUrl}
           </a>
@@ -220,7 +219,6 @@ export default function SubscriptionDetailPage() {
       )}
 
       <div className="panel">
-        {/* <h2>Технические поля</h2> */}
         <dl className="details">
           <dt>Создана</dt>
           <dd>{formatDate(sub.createDate, 'long')}</dd>

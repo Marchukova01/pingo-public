@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { requestPasswordRecovery, resetPassword } from '../api/auth';
 import { extractError } from '../api/client';
 import Logo from '../components/logo.jsx';
+import { useCurrentUser } from '../context/current_user_context';
 
 export default function PasswordRecoveryPage() {
-  const [userName, setUserName] = useState('');
+  const location = useLocation();
+  const { updateUser } = useCurrentUser();
+  const fromProfile = location.state?.fromProfile === true;
+  const [userName, setUserName] = useState(() => location.state?.userName || '');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -49,6 +53,7 @@ export default function PasswordRecoveryPage() {
     setError('');
     try {
       await resetPassword({ userName: userName.trim(), code, newPassword });
+      updateUser(null);
       setComplete(true);
     } catch (err) {
       setError(err?.response?.data?.error?.code === 'INVALID_RESET_CODE'
@@ -62,7 +67,7 @@ export default function PasswordRecoveryPage() {
     <main className="onboarding">
       <section className="onboarding-card login-card">
         <div className="onboarding-logo"><Logo size={72} /></div>
-        <h1>Восстановление пароля</h1>
+        <h1>{fromProfile ? 'Смена пароля' : 'Восстановление пароля'}</h1>
         {error && <p className="login-error" role="alert">{error}</p>}
         {complete ? (
           <p>Пароль изменён. <Link to="/login">Войти</Link></p>
@@ -72,7 +77,7 @@ export default function PasswordRecoveryPage() {
             <form className="form login-form" onSubmit={request}>
               <label>Имя пользователя
                 <input type="text" value={userName} onChange={(event) => setUserName(event.target.value)}
-                  autoComplete="username" maxLength={20} disabled={requested} required />
+                  autoComplete="username" maxLength={20} disabled={requested || fromProfile} required />
               </label>
               <button className="btn btn-primary" disabled={busy || secondsRemaining > 0}>
                 {requested ? secondsRemaining > 0 ? `Повторить отправку через ${secondsRemaining} с` : 'Отправить код повторно' : 'Отправить код'}

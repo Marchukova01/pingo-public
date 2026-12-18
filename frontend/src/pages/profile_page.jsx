@@ -81,6 +81,20 @@ export default function ProfilePage() {
 
       <NotificationEmailSetup />
 
+      {user.passwordEnabled && <div className="panel">
+        <h2>Пароль</h2>
+        <p className="muted small">Для смены пароля отправим код на подтверждённую почту. После смены нужно будет войти заново.</p>
+        <button type="button" className="btn btn-primary"
+          disabled={!user.notificationEmail || !user.notificationEmailVerified}
+          onClick={() => navigate('/recover-password', {
+            state: { userName: user.userName, fromProfile: true },
+          })}>
+          Сменить пароль
+        </button>
+        {(!user.notificationEmail || !user.notificationEmailVerified) &&
+          <p className="muted small">Сначала добавьте и подтвердите почту выше.</p>}
+      </div>}
+
       <div className="panel panel-danger">
         <button
           className="btn btn-danger"

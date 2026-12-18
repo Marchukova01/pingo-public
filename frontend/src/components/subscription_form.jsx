@@ -4,22 +4,8 @@ import {
     UNITS_OPTIONS, CURRENCY_OPTIONS, CURRENCY, todayStr, toMinorUnits,
 } from '../utils/format';
 
-// const EMPTY = {
-//   subName: '',
-//   subDescription: '',
-//   subCost: '',
-//   subCurrency: CURRENCY,
-//   subPeriod: { count: 1, units: 'months' },
-//   subIsTrial: false,
-//   subStartDate: todayStr(),
-//   subEndDate: '',                            
-//   subAutopayment: false,
-//   subPaymentMethod: { bankName: '', cardNumber: '' },
-//   subProductUrl: '',
-//   subRemainder: { remainderOn: true, remainderDaysInAdvance: 3 },
-// };
 
-const makeEmpty = (defaultRemainder) => ({
+const makeEmpty = (defaultRemainder, initialStartDate) => ({
   subName: '',
   subCategory: '',
   subDescription: '',
@@ -27,7 +13,7 @@ const makeEmpty = (defaultRemainder) => ({
   subCurrency: CURRENCY,
   subPeriod: { count: 1, units: 'months' },
   subIsTrial: false,
-  subStartDate: todayStr(),
+  subStartDate: initialStartDate || todayStr(),
   subEndDate: '',
   subAutopayment: false,
   subPaymentMethod: { bankName: '', cardNumber: '' },
@@ -44,8 +30,16 @@ const trimOrNull = (s) => {
   return v === '' ? null : v;
 };
 
-export default function SubscriptionForm({ userId, onSubmit, onCancel, submitting, defaultRemainder, error }) {
-  const [form, setForm] = useState(() => makeEmpty(defaultRemainder)); 
+export default function SubscriptionForm({
+  userId,
+  defaultRemainder,
+  initialStartDate,
+  onSubmit,
+  onCancel,
+  submitting,
+  error,
+}) {
+  const [form, setForm] = useState(() => makeEmpty(defaultRemainder, initialStartDate));
 
   // const [form, setForm] = useState(EMPTY);
   const [localError, setLocalError] = useState('');
@@ -78,8 +72,7 @@ export default function SubscriptionForm({ userId, onSubmit, onCancel, submittin
 
     const subPaymentMethod =
       bankName === null && cardNumber === null
-        ? null                                  // ← пусто → null
-        : { bankName, cardNumber };             // ← хоть одно поле → объект
+        ? null: { bankName, cardNumber };
 
     const payload = {
       userId,
@@ -259,7 +252,7 @@ export default function SubscriptionForm({ userId, onSubmit, onCancel, submittin
             <input
               value={form.subPaymentMethod.cardNumber}
               onChange={(e) => setPath('subPaymentMethod.cardNumber', inputValue(e))}
-              placeholder="****3242"
+              placeholder="last 4 digits of the card number"
               maxLength={32}
             />
           </label>
@@ -301,14 +294,7 @@ export default function SubscriptionForm({ userId, onSubmit, onCancel, submittin
         </label>
       </fieldset>
 
-      {/* <div className="form-actions">
-        <button className="btn btn-primary" disabled={submitting}>
-          {submitting ? 'Создание…' : 'Добавить подписку'}
-        </button>
-      </div> */}
-
       <div className="form-actions">
-        {/* кнопка «Отмена» — только если onCancel передан */}
         {onCancel && (
           <button
             type="button"

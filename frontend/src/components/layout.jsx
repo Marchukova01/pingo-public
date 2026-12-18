@@ -20,6 +20,7 @@ export default function Layout() {
         </div>
         <nav className="nav">
           <NavLink to="/subscriptions">Подписки</NavLink>
+          <NavLink to="/calendar">Календарь</NavLink>
           <NavLink to="/analytics">Аналитика</NavLink>
           <NavLink to="/profile">Профиль</NavLink>
         </nav>

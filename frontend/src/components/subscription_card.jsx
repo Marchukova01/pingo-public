@@ -15,7 +15,7 @@ export default function SubscriptionCard({ subscription: s, onDelete, deleting }
         </h3>
         <div className="badges">
           <span className="badge">{s.subCurrency}</span>
-          {s.subIsTrial && <span className="badge badge-trial">Trial</span>}
+          {s.subIsTrial && <span className="badge badge-trial">Проб</span>}
           {s.subAutopayment && <span className="badge badge-auto">Авто</span>}
         </div>
       </header>
@@ -40,12 +40,12 @@ export default function SubscriptionCard({ subscription: s, onDelete, deleting }
 
         {!s.subAutopayment && s.manualActiveUntil && <div><dt>Продлена до</dt><dd>{formatDate(s.manualActiveUntil)}</dd></div>}
 
-        {(pm.bankName || pm.cardNumber) && (
+        {/* {(pm.bankName || pm.cardNumber) && (
           <div>
             <dt>Оплата</dt>
             <dd>{[pm.bankName, pm.cardNumber].filter(Boolean).join(' · ')}</dd>
           </div>
-        )}
+        )} */}
 
         {rem.remainderOn && (
           <div>
@@ -55,8 +55,7 @@ export default function SubscriptionCard({ subscription: s, onDelete, deleting }
         )}
       </dl>
 
-      {/* {s.subDescription && <p className="muted">{s.subDescription}</p>} */}
-      {s.subDescription && <p>{s.subDescription}</p>}
+      {s.subDescription && <p className="small">{s.subDescription}</p>}
 
       <div className="card-actions">
         <Link to={`/subscriptions/${s.id}`} className="card-link">Подробнее →</Link>
